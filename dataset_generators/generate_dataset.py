@@ -33,7 +33,7 @@ def save_dataset(dataset_name, X, Lambda, Y, x_names, lambda_names, y_names):
     - X, Lambda, Y: Datasets to save.
     - x_names, lambda_names, y_names: Column names for the datasets.
     """
-    dataset_path = f'../datasets/{dataset_name}'
+    dataset_path = f'datasets/{dataset_name}'
     os.makedirs(dataset_path, exist_ok=True)
     
     pd.DataFrame(X, columns=x_names).to_csv(f'{dataset_path}/instance_input.csv', index=False)
