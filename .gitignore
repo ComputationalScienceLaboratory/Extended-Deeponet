@@ -1,4 +1,7 @@
-.vscode
-activate.bat
-datasets
-env
+artifacts/
+backup/
+paper/
+paper_release/
+submission/
+__pycache__
+.gitignore
