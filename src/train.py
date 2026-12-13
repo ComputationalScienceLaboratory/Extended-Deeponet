@@ -1,7 +1,10 @@
+import argparse
+from pathlib import Path
+
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from models.deeponet import DeepONetV2
+from models.deeponet import DeepONetV2, ResidualEDeepONet
 from utils.data_loader import create_dataloader, load_split_data
 import matplotlib.pyplot as plt
 import datetime
@@ -86,12 +89,11 @@ def plot_uncertainty(ensemble, test_loader, dataset_name, epochs, lr, batch_size
 
     # For plotting, we need to sort the values by X
     # This is mainly for the sin_dataset, which has a 1D X
-    if X_batch.shape[1] == 1:
-        # Squeeze to 1D tensors
-        X_batch_1d = X_batch.squeeze()
-        Y_batch_1d = Y_batch.squeeze()
-        mean_prediction_1d = mean_prediction.squeeze()
-        std_prediction_1d = std_prediction.squeeze()
+    if X_batch.shape[1] == 1 and Y_batch.shape[1] == 1:
+        X_batch_1d = X_batch[:, 0]
+        Y_batch_1d = Y_batch[:, 0]
+        mean_prediction_1d = mean_prediction[:, 0]
+        std_prediction_1d = std_prediction[:, 0]
 
         # Sort by X values
         sorted_indices = torch.argsort(X_batch_1d)
@@ -118,13 +120,20 @@ def plot_uncertainty(ensemble, test_loader, dataset_name, epochs, lr, batch_size
         plt.grid(True)
 
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        plt.savefig(f'./plots/uncertainty_plot_ds-{dataset_name}_ep-{epochs}_lr-{lr}_bs-{batch_size}_{timestamp}.png')
+        plot_dir = Path("plots")
+        plot_dir.mkdir(exist_ok=True)
+        plt.savefig(plot_dir / f'uncertainty_plot_ds-{dataset_name}_ep-{epochs}_lr-{lr}_bs-{batch_size}_{timestamp}.png')
         plt.show()
     else:
-        print("Plotting for multi-dimensional X is not implemented in this example.")
+        print("The uncertainty plot requires a scalar coordinate and a scalar target.")
 
 if __name__ == "__main__":
-    dataset_name = 'sin_dataset'
+    parser = argparse.ArgumentParser(description="Train and evaluate an E-DeepONet ensemble.")
+    parser.add_argument("--fusion", choices=("mlp", "residual"), default="mlp",
+                        help="Use MLP fusion or a dot product with a zero-initialized MLP correction.")
+    parser.add_argument("--dataset", default="sin_dataset", help="Dataset directory under datasets/.")
+    args = parser.parse_args()
+    dataset_name = args.dataset
     epochs = 2
     lr = 0.00005
     batch_size = 256
@@ -136,7 +145,16 @@ if __name__ == "__main__":
     test_loader = create_dataloader(λ_test, X_test, Y_test, batch_size, shuffle=False)
 
     # Create the ensemble
-    ensemble = [DeepONetV2(λ_train.shape[1], X_train.shape[1], 16, 16, Y_train.shape[1]) for _ in range(ensemble_size)]
+    if args.fusion == "residual":
+        ensemble = [
+            ResidualEDeepONet(λ_train.shape[1], X_train.shape[1], 16, Y_train.shape[1])
+            for _ in range(ensemble_size)
+        ]
+    else:
+        ensemble = [
+            DeepONetV2(λ_train.shape[1], X_train.shape[1], 16, 16, Y_train.shape[1])
+            for _ in range(ensemble_size)
+        ]
 
     # Train the ensemble
     for i, model in enumerate(ensemble):

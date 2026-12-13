@@ -93,7 +93,7 @@ def run_for_dataset(dataset_name: str, batch_size: int = 256, lr: float = 5e-5, 
         )
     ax.set_xlabel("Residual (prediction - truth)")
     ax.set_ylabel("Density")
-    ax.set_title(f"Validation residual distributions — {DATASET_LABELS.get(dataset_name, dataset_name)}")
+    ax.set_title(f"Test residual distributions — {DATASET_LABELS.get(dataset_name, dataset_name)}")
     ax.grid(alpha=0.3, linestyle="--", linewidth=0.5)
     ax.legend(frameon=False)
     plt.tight_layout()
